@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Forms } from "@api/legacyUI";
 import "./styles.css";
 
 import { addHeaderBarButton, HeaderBarButton, removeHeaderBarButton } from "@api/HeaderBar";
@@ -740,9 +739,9 @@ function ExportDMModal({ rootProps }: { rootProps: any; }) {
     return (
         <ModalRoot {...rootProps} size="medium">
             <ModalHeader separator={false}>
-                <Forms.FormTitle tag="h4" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff", fontSize: 16, fontWeight: 600 }}>
                     <ExportIcon width={16} height={16} /> Export DMs
-                </Forms.FormTitle>
+                </h2>
                 <ModalCloseButton onClick={rootProps.onClose} />
             </ModalHeader>
             <ModalContent className="edm-content">
@@ -753,7 +752,7 @@ function ExportDMModal({ rootProps }: { rootProps: any; }) {
                     {search && <button className="edm-search-clear" onClick={() => setSearch("")}>✕</button>}
                 </div>
 
-                <Forms.FormTitle tag="h5" className="edm-label">CHOOSE A CONVERSATION</Forms.FormTitle>
+                <h5 className="edm-label">CHOOSE A CONVERSATION</h5>
                 <div className="edm-channel-list">
                     {unknownId && (
                         <div className="edm-channel-row" onClick={() => !lookup && lookupId(q)}>
@@ -795,7 +794,7 @@ function ExportDMModal({ rootProps }: { rootProps: any; }) {
                     </label>
                 </div>
 
-                <Forms.FormTitle tag="h5" className="edm-label">EXPORT FORMAT</Forms.FormTitle>
+                <h5 className="edm-label">EXPORT FORMAT</h5>
                 <div className="edm-format-row">
                     {FORMATS.map(f => (
                         <button key={f.key} className={`edm-format-btn ${format === f.key ? "edm-format-btn--active" : ""}`}
