@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Export DM</title>
+<style>
+:root{
+  --bg:#313338;--bg2:#2b2d31;--bg3:#1e1f22;--bg4:#232428;--hover:#2e3035;--line:#3f4147;
+  --tx:#dbdee1;--tx2:#949ba4;--tx3:#6d6f78;--hd:#f2f3f5;--acc:#5865f2;--link:#00a8fc;
+  --hl:rgba(250,168,26,.35);--flash:rgba(88,101,242,.22);--red:#f23f43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font:15px/1.375 "gg sans","Segoe UI",system-ui,sans-serif;display:flex}
+button,input,select{font:inherit;color:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#1a1b1e;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- members sidebar ---------- */
+#side{width:240px;flex:none;background:var(--bg2);display:flex;flex-direction:column}
+#side h2{font-size:15px;color:var(--hd);padding:14px 16px;border-bottom:1px solid var(--bg3);display:flex;gap:8px;align-items:center;height:48px}
+#side h2 svg{color:var(--tx2)}
+#side .sub{font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--tx2);padding:18px 16px 6px}
+#members{overflow-y:auto;flex:1;padding:0 8px 8px}
+.mem{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:4px;cursor:pointer;color:var(--tx2)}
+.mem:hover{background:var(--hover);color:var(--tx)}
+.mem.on{background:#404249;color:var(--hd)}
+.mem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.mem .ct{font-size:11px;color:var(--tx3)}
+.av{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover;background:var(--acc);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+#side .foot{padding:10px 16px;font-size:12px;color:var(--tx3);background:var(--bg4)}
+
+/* ---------- main chat ---------- */
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#top{height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--bg3);box-shadow:0 1px 0 rgba(0,0,0,.1)}
+#top .t{font-weight:700;color:var(--hd);display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+#top .t span{color:var(--tx2);font-weight:400;font-size:13px}
+#top .sp{flex:1}
+#dateJump{background:var(--bg3);border:0;border-radius:4px;padding:4px 8px;color:var(--tx2);color-scheme:dark}
+.ibtn{background:none;border:0;color:var(--tx2);cursor:pointer;padding:4px;border-radius:4px;display:grid;place-items:center}
+.ibtn:hover,.ibtn.on{color:var(--hd)}
+#sbox{position:relative}
+#q{width:240px;background:var(--bg3);border:0;border-radius:4px;padding:5px 30px 5px 8px;font-size:14px;transition:width .2s}
+#q:focus{outline:none;width:340px}
+#sbox svg{position:absolute;right:8px;top:7px;color:var(--tx2);pointer-events:none}
+#body{flex:1;display:flex;min-height:0}
+#scroller{flex:1;overflow-y:auto;overflow-anchor:none;position:relative}
+#chat{padding:16px 0 24px}
+.loadmore{text-align:center;color:var(--tx3);font-size:13px;padding:12px}
+.day{display:flex;align-items:center;margin:24px 16px 8px;color:var(--tx2);font-size:12px;font-weight:600}
+.day::before,.day::after{content:"";flex:1;height:1px;background:var(--line)}
+.day span{padding:0 8px}
+.m{position:relative;padding:2px 48px 2px 72px;min-height:22px}
+.m.first{margin-top:17px;min-height:44px}
+.m:hover{background:rgba(2,2,2,.06)}
+.m.flash{animation:flash 2.4s ease-out}
+@keyframes flash{0%,40%{background:var(--flash)}100%{background:transparent}}
+.m.del{background:rgba(242,63,67,.08);box-shadow:inset 2px 0 0 var(--red)}
+.m.del:hover{background:rgba(242,63,67,.13)}
+.res.del{box-shadow:inset 3px 0 0 var(--red);background:rgba(242,63,67,.07)}
+.cat{display:flex;align-items:center;gap:10px;padding:7px 8px;margin:0 8px;border-radius:4px;cursor:pointer;color:var(--tx2);font-weight:500}
+.cat:hover{background:var(--hover);color:var(--tx)}
+.cat.on{background:#404249;color:var(--hd)}
+.cat .ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
+.cat .nm{flex:1}
+.cat .ct{font-size:11px;color:var(--tx3)}
+.chip[data-h=deleted].on{background:var(--red)}
+.m .av{position:absolute;left:16px;top:2px;width:40px;height:40px;font-size:16px}
+.m.first .rp~.av{top:24px}
+.m .hdr{display:flex;align-items:baseline;gap:8px}
+.m .au{font-weight:500;color:var(--hd);cursor:pointer}
+.m .au:hover{text-decoration:underline}
+.m .tm{font-size:12px;color:var(--tx2)}
+.m .tl{position:absolute;left:0;width:66px;text-align:right;font-size:11px;color:var(--tx3);top:5px;opacity:0}
+.m:hover .tl{opacity:1}
+.tx{white-space:pre-wrap;word-wrap:break-word;color:var(--tx)}
+.tx a,.emb a{color:var(--link);text-decoration:none}
+.tx a:hover{text-decoration:underline}
+.tx .ce{width:22px;height:22px;vertical-align:-5px;object-fit:contain}
+.tx.big .ce{width:48px;height:48px}
+.flag{font-size:10px;color:var(--tx3);margin-left:4px}
+.fwd{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--tx2);font-style:italic;margin:2px 0}
+.rp{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx2);margin:0 0 4px;position:relative;white-space:nowrap;overflow:hidden}
+.m .rp{overflow:visible}
+.m .rp::before{content:"";position:absolute;left:-36px;top:9px;width:30px;height:10px;border-left:2px solid #4e5058;border-top:2px solid #4e5058;border-top-left-radius:6px}
+.rp b{color:var(--tx);font-weight:500;flex:none}
+.rp span{overflow:hidden;text-overflow:ellipsis}
+.atts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.atts img,.emb img{max-width:min(400px,100%);max-height:320px;border-radius:8px;display:block;cursor:zoom-in;background:var(--bg2);min-height:60px;min-width:60px}
+.atts video{max-width:min(420px,100%);max-height:320px;border-radius:8px;background:#000}
+.atts audio{width:320px}
+.file{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--bg4);border-radius:8px;padding:10px 12px;max-width:420px}
+.file a{color:var(--link);text-decoration:none}
+.gone{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tx3);background:var(--bg2);border:1px dashed var(--line);border-radius:8px;padding:10px 12px}
+.emb{border-left:4px solid var(--bg4);background:var(--bg2);border-radius:4px;padding:8px 12px 10px;margin:4px 0;max-width:432px}
+.emb .et{font-weight:600;color:var(--hd);font-size:14px;margin-bottom:4px}
+.emb .ed{font-size:14px;white-space:pre-wrap;margin-bottom:6px}
+.emb.gif{border:0;background:none;padding:0}
+.sticker{display:inline-block;font-size:12px;color:var(--tx2);background:var(--bg2);border-radius:6px;padding:6px 10px;margin:2px 0}
+.reacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.reacts span{background:var(--bg2);border:1px solid transparent;border-radius:8px;padding:2px 6px;font-size:13px;color:var(--tx2)}
+mark{background:var(--hl);color:inherit;border-radius:2px}
+
+/* ---------- search panel ---------- */
+#panel{width:420px;flex:none;background:var(--bg2);display:none;flex-direction:column;border-left:1px solid var(--bg3)}
+#panel.open{display:flex}
+#ph{padding:12px 14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--bg3)}
+#ph .row{display:flex;gap:8px;align-items:center}
+#ph .cnt{font-weight:600;color:var(--hd);flex:1;white-space:nowrap}
+#ph select,#ph input[type=date]{background:var(--bg3);border:0;border-radius:4px;padding:5px 8px;color:var(--tx);color-scheme:dark;min-width:0;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--bg3);border:0;border-radius:12px;padding:3px 10px;font-size:12px;color:var(--tx2);cursor:pointer}
+.chip.on{background:var(--acc);color:#fff}
+.seg{display:flex;background:var(--bg3);border-radius:6px;padding:2px}
+.seg button{background:none;border:0;padding:3px 8px;border-radius:4px;font-size:12px;color:var(--tx2);cursor:pointer}
+.seg button.on{background:#404249;color:var(--hd)}
+.help{font-size:11px;color:var(--tx3);line-height:1.6}
+.help code{background:var(--bg3);padding:0 4px;border-radius:3px;color:var(--tx2)}
+#results{overflow-y:auto;flex:1;padding:8px}
+.res{background:var(--bg);border-radius:6px;padding:8px 10px 8px 52px;margin-bottom:8px;position:relative;cursor:pointer;border:1px solid transparent}
+.res:hover{border-color:var(--line)}
+.res .av{position:absolute;left:10px;top:10px}
+.res .hdr{display:flex;gap:8px;align-items:baseline}
+.res .au{font-weight:500;color:var(--hd);font-size:14px}
+.res .tm{font-size:11px;color:var(--tx2)}
+.res .tx{font-size:14px;max-height:8.5em;overflow:hidden}
+.res .thumbs{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.res .thumbs img{height:64px;border-radius:4px;max-width:120px;object-fit:cover}
+.res .jump{position:absolute;right:8px;top:8px;font-size:11px;background:var(--bg3);border-radius:4px;padding:2px 6px;color:var(--tx2);opacity:0}
+.res:hover .jump{opacity:1}
+#gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#gallery div{aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--bg3);cursor:pointer;position:relative}
+#gallery img,#gallery video{width:100%;height:100%;object-fit:cover;display:block}
+#gallery .vt{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;border-radius:3px;padding:1px 4px}
+.empty{color:var(--tx3);text-align:center;padding:40px 16px;font-size:14px}
+#more{display:block;margin:8px auto 16px;background:var(--acc);border:0;color:#fff;border-radius:4px;padding:6px 14px;cursor:pointer}
+
+/* ---------- lightbox ---------- */
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:10;flex-direction:column;gap:10px}
+#lb.open{display:flex}
+#lb img,#lb video{max-width:92vw;max-height:84vh;border-radius:4px}
+#lb .cap{color:var(--tx2);font-size:13px}
+#lb .cap a{color:var(--link);cursor:pointer}
+#lb .nav{position:absolute;top:50%;transform:translateY(-50%);font-size:40px;color:#fff;background:none;border:0;cursor:pointer;padding:20px;opacity:.6}
+#lb .nav:hover{opacity:1}
+#lb .prev{left:0}#lb .next{right:0}
+#toBottom{position:sticky;float:right;margin-right:24px;bottom:24px;background:var(--acc);color:#fff;border:0;border-radius:20px;padding:8px 14px;cursor:pointer;display:none;box-shadow:0 4px 12px rgba(0,0,0,.3);font-size:13px;font-weight:600}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--tx2);z-index:20}
+@media(max-width:900px){#side{display:none}#panel{position:fixed;inset:48px 0 0 0;width:auto;z-index:5}#q,#q:focus{width:150px}#trange{display:none}}
+</style>
+</head>
+<body>
+<div id="loading">Chargement des messages…</div>
+<aside id="side">
+  <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM14.5 8a3 3 0 1 0-2.7-4.3c-.2.4.06.86.44 1.12a5 5 0 0 1 2.14 3.08c.01.06.06.1.12.1ZM15.19 15.61A7.5 7.5 0 0 0 2 20.5 1.5 1.5 0 0 0 3.5 22h12a1.5 1.5 0 0 0 1.5-1.5 7.47 7.47 0 0 0-1.81-4.89ZM16.62 13.17a8.97 8.97 0 0 1 2.7 6.83c3.1-.3 2.68-2.37 2.68-2.37a5.98 5.98 0 0 0-5.38-4.46Z"/></svg><span id="gname"></span></h2>
+  <div id="cats"></div>
+  <div class="sub">Membres — <span id="mcount"></span></div>
+  <div id="members"></div>
+  <div class="foot" id="stats"></div>
+</aside>
+
+<div id="main">
+  <div id="top">
+    <div class="t"><svg width="22" height="22" viewBox="0 0 24 24" fill="#80848e"><path d="M10.99 3.16A1 1 0 1 0 9 2.84L8.15 8H4a1 1 0 0 0 0 2h3.82l-.67 4H3a1 1 0 1 0 0 2h3.82l-.8 4.84a1 1 0 0 0 1.97.32L8.85 16h4.97l-.8 4.84a1 1 0 0 0 1.97.32l.86-5.16H20a1 1 0 1 0 0-2h-3.82l.67-4H21a1 1 0 1 0 0-2h-3.82l.8-4.84a1 1 0 1 0-1.97-.32L15.15 8h-4.97l.8-4.84ZM14.15 14l.67-4H9.85l-.67 4h4.97Z"/></svg><span id="tname" style="color:var(--hd);font-weight:700;font-size:15px"></span> <span id="trange"></span></div>
+    <div class="sp"></div>
+    <input type="date" id="dateJump" title="Aller à une date">
+    <button class="ibtn" id="gbtn" title="Tous les médias"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 5a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5Zm13.35 8.13a.5.5 0 0 0-.85-.04l-2.9 4.06-1.7-2.25a.5.5 0 0 0-.8 0l-2.5 3.3a.5.5 0 0 0 .4.8h10a.5.5 0 0 0 .43-.76l-2.08-5.11ZM8.5 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg></button>
+    <div id="sbox"><input id="q" placeholder="Rechercher (Ctrl+F)" autocomplete="off" spellcheck="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15.62 17.03a9 9 0 1 1 1.41-1.41l4.68 4.67a1 1 0 0 1-1.42 1.42l-4.67-4.68ZM17 10a7 7 0 1 0-14 0 7 7 0 0 0 14 0Z"/></svg></div>
+  </div>
+  <div id="body">
+    <div id="scroller">
+      <div id="chat"></div>
+      <button id="toBottom">Aller aux messages récents ↓</button>
+    </div>
+    <aside id="panel">
+      <div id="ph">
+        <div class="row"><span class="cnt" id="rcount">Résultats</span>
+          <div class="seg"><button data-v="list" class="on">Messages</button><button data-v="grid">Médias</button></div>
+          <div class="seg"><button data-o="new" class="on">Récents</button><button data-o="old">Anciens</button></div>
+          <button class="ibtn" id="pclose" title="Fermer">✕</button></div>
+        <div class="row"><select id="fauthor"><option value="">👥 Tout le monde</option></select></div>
+        <div class="row"><input type="date" id="fafter" title="À partir du"><span style="color:var(--tx3)">→</span><input type="date" id="fbefore" title="Jusqu'au"></div>
+        <div class="chips" id="fhas">
+          <button class="chip" data-h="image">🖼 Images</button><button class="chip" data-h="video">🎬 Vidéos</button><button class="chip" data-h="audio">🎤 Vocaux</button><button class="chip" data-h="link">🔗 Liens</button><button class="chip" data-h="gif">GIF</button><button class="chip" data-h="file">📎 Fichiers</button><button class="chip" data-h="pinned">📌 Épinglés</button><button class="chip" data-h="reply">↩ Réponses</button><button class="chip" data-h="deleted">🗑 Supprimés</button>
+        </div>
+        <div class="help">Tous les mots doivent être présents (accents/majuscules ignorés). <code>"phrase exacte"</code> · <code>-mot</code> exclut · <code>from:pseudo</code> · <code>has:image</code> · <code>after:2026-08-01</code> · <code>before:</code> · <code>during:</code></div>
+      </div>
+      <div id="results"></div>
+    </aside>
+  </div>
+</div>
+
+<div id="lb"><button class="nav prev">‹</button><div id="lbc"></div><div class="cap" id="lbcap"></div><button class="nav next">›</button></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.DATA;
+if (!D) { document.getElementById('loading').textContent = 'data.js introuvable — garde index.html dans le même dossier que data.js et media/'; return; }
+const M = D.msgs, A = D.authors, N = M.length;
+const missing = new Set(D.missing || []);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const COLORS = ['#5865f2','#3ba55c','#eb459e','#e5a50a','#ed4245','#f47b67','#1abc9c','#e67e22','#9b59b6','#3498db'];
+
+// ---------- precompute ----------
+const counts = new Array(A.length).fill(0);
+for (let i = 0; i < N; i++) {
+  const m = M[i]; counts[m.a]++;
+  let s = m.c || '';
+  if (m.em) for (const e of m.em) s += ' ' + (e.ti || '') + ' ' + (e.d || '') + ' ' + (e.u || '');
+  if (m.at) for (const a of m.at) s += ' ' + a.n;
+  if (m.st) s += ' ' + m.st.join(' ');
+  m._s = norm(s);
+  m._d = new Date(m.t * 1000);
+}
+A.forEach((a, i) => { a._n = norm(a.names.join(' ')); a._c = COLORS[i % COLORS.length]; });
+
+const fmtDay = d => d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const fmtTime = d => d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+const fmtFull = d => d.toLocaleDateString('fr-FR') + ' ' + fmtTime(d);
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+function avatar(a) {
+  const au = A[a];
+  if (au.av && !missing.has(au.av)) return `<img class="av" src="${au.av}" loading="lazy" alt="">`;
+  return `<div class="av" style="background:${au._c}">${esc((au.name.trim()[0] || '?').toUpperCase())}</div>`;
+}
+
+let hlTerms = [];
+function richText(s, hl) {
+  let h = esc(s);
+  h = h.replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, an, nm, id) => `<img class="ce" title=":${nm}:" src="https://cdn.discordapp.com/emojis/${id}.${an ? 'gif' : 'webp'}?size=48" alt=":${nm}:">`);
+  h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  if (hl && hlTerms.length) h = highlight(h);
+  return h;
+}
+function highlight(h) {
+  // highlight text outside tags, accent-insensitive (NFD length may differ → map per char)
+  return h.replace(/(^|>)([^<]+)/g, (_, p, txt) => {
+    const chars = [...txt], n = chars.map(c => norm(c)).join('');
+    const idx = []; chars.forEach((c, k) => { for (let j = 0; j < norm(c).length; j++) idx.push(k); });
+    const marks = [];
+    for (const t of hlTerms) { let k = 0; while ((k = n.indexOf(t, k)) !== -1) { marks.push([idx[k], idx[k + t.length - 1] + 1]); k += t.length; } }
+    if (!marks.length) return p + txt;
+    marks.sort((a, b) => a[0] - b[0]);
+    let out = '', last = 0;
+    for (const [s, e] of marks) { if (s < last) continue; out += chars.slice(last, s).join('') + '<mark>' + chars.slice(s, e).join('') + '</mark>'; last = e; }
+    return p + out + chars.slice(last).join('');
+  });
+}
+
+function mediaHTML(m) {
+  let h = '';
+  if (m.at) {
+    h += '<div class="atts">';
+    for (const a of m.at) {
+      if (missing.has(a.f)) { h += `<span class="gone">⚠ ${esc(a.n)} — fichier expiré</span>`; continue; }
+      if (a.k === 'i') h += `<img src="${a.f}" loading="lazy" alt="${esc(a.n)}" data-lb="${a.f}">`;
+      else if (a.k === 'v') h += `<video src="${a.f}" controls preload="metadata"></video>`;
+      else if (a.k === 'a') h += `<audio src="${a.f}" controls preload="none"></audio>`;
+      else h += `<div class="file">📎 <a href="${a.f}" target="_blank">${esc(a.n)}</a></div>`;
+    }
+    h += '</div>';
+  }
+  if (m.em) for (const e of m.em) {
+    const gifOnly = (e.i || e.v) && !e.d && /tenor|klipy|giphy|\.gif/i.test(e.u || '');
+    h += `<div class="emb${gifOnly ? ' gif' : ''}">`;
+    if (!gifOnly) {
+      if (e.ti) h += `<div class="et">${e.u ? `<a href="${esc(e.u)}" target="_blank">${esc(e.ti)}</a>` : esc(e.ti)}</div>`;
+      if (e.d) h += `<div class="ed">${richText(e.d)}</div>`;
+    }
+    if (e.i) h += missing.has(e.i) ? `<span class="gone">⚠ image expirée</span>` : `<img src="${e.i}" loading="lazy" data-lb="${e.i}" alt="">`;
+    if (e.v) h += missing.has(e.v) ? `<span class="gone">⚠ GIF expiré</span>` : `<video src="${e.v}" autoplay loop muted playsinline style="max-width:min(400px,100%);max-height:320px;border-radius:8px;display:block"></video>`;
+    h += '</div>';
+  }
+  if (m.st) h += m.st.map(s => `<div class="sticker">🏷 Sticker : ${esc(s)}</div>`).join('');
+  if (m.re) h += '<div class="reacts">' + m.re.map(r => `<span>${esc(r)}</span>`).join('') + '</div>';
+  return h;
+}
+
+function msgHTML(i) {
+  const m = M[i], p = M[i - 1];
+  let h = '';
+  const newDay = !p || !sameDay(p._d, m._d);
+  if (newDay) h += `<div class="day"><span>${fmtDay(m._d)}</span></div>`;
+  const grouped = p && !newDay && !m.rp && p.a === m.a && m.t - p.t < 420;
+  const au = A[m.a];
+  const flags = (m.ed ? '<span class="flag">(modifié)</span>' : '') + (m.pin ? '<span class="flag">📌</span>' : '') + (m.del ? '<span class="flag" style="color:var(--red)">(supprimé)</span>' : '');
+  const big = m.c && /^(\s*<a?:\w+:\d+>\s*){1,3}$/.test(m.c);
+  const tx = m.c ? `<div class="tx${big ? ' big' : ''}">${richText(m.c, true)}${grouped ? flags : ''}</div>` : (grouped && flags ? `<div class="tx">${flags}</div>` : '');
+  h += `<div class="m${grouped ? '' : ' first'}${m.del ? ' del' : ''}" id="m${i}">`;
+  if (grouped) h += `<span class="tl">${fmtTime(m._d)}</span>`;
+  else {
+    if (m.rp) h += `<div class="rp"><b>@${esc(m.rp[0])}</b><span class="tx">${m.rp[1] ? richText(m.rp[1]) : '(pièce jointe)'}</span></div>`;
+    h += avatar(m.a) + `<div class="hdr"><span class="au" data-a="${m.a}">${esc(au.name)}</span><span class="tm">${fmtFull(m._d)}</span>${flags}</div>`;
+  }
+  const fw = m.fw ? '<div class="fwd"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21.7 7.3a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.4-1.4l3.3-3.3H11a6 6 0 0 0-6 6v3a1 1 0 1 1-2 0v-3a8 8 0 0 1 8-8h7.6l-3.3-3.3a1 1 0 0 1 1.4-1.4l5 5Z"/></svg>Transféré</div>' : '';
+  return h + fw + tx + mediaHTML(m) + '</div>';
+}
+
+// ---------- windowed chat: only ~300-480 messages in the DOM at once ----------
+const sc = $('#scroller'), chat = $('#chat');
+const PAGE = 120, MAXW = 480;
+let ws = 0, we = 0;
+
+function render(start, end, anchor) {
+  ws = Math.max(0, start); we = Math.min(N, end);
+  let h = ws > 0 ? '<div class="loadmore" id="topS">Chargement…</div>' : `<div class="day"><span>Début de la conversation — ${esc(D.title)}</span></div>`;
+  for (let i = ws; i < we; i++) h += msgHTML(i);
+  if (we < N) h += '<div class="loadmore" id="botS">Chargement…</div>';
+  chat.innerHTML = h;
+  if (anchor) {
+    const el = document.getElementById('m' + anchor.id);
+    if (el) sc.scrollTop = el.offsetTop - anchor.off;
+  }
+  observe(); updBtn();
+}
+function firstVisible() {
+  const top = sc.scrollTop;
+  for (const el of chat.children) if (el.id && el.id[0] === 'm' && el.offsetTop + el.offsetHeight > top) return {id: +el.id.slice(1), off: el.offsetTop - top};
+  return null;
+}
+let io, busy = false;
+function observe() {
+  io && io.disconnect();
+  io = new IntersectionObserver(ents => {
+    if (busy) return;
+    for (const e of ents) {
+      if (!e.isIntersecting) continue;
+      busy = true;
+      const anc = firstVisible();
+      if (e.target.id === 'topS') { const s = Math.max(0, ws - PAGE); render(s, Math.min(we, s + MAXW), anc); }
+      else { const en = Math.min(N, we + PAGE); render(Math.max(ws, en - MAXW), en, anc); }
+      setTimeout(() => busy = false, 60);
+      break;
+    }
+  }, {root: sc, rootMargin: '1000px 0px'});
+  for (const id of ['topS', 'botS']) { const el = document.getElementById(id); el && io.observe(el); }
+}
+function jumpTo(i, flash = true) {
+  busy = true;
+  render(i - 150, i + 150);
+  const el = document.getElementById('m' + i);
+  if (el) {
+    sc.scrollTop = el.offsetTop - sc.clientHeight / 2 + Math.min(el.offsetHeight, 200) / 2;
+    if (flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  }
+  setTimeout(() => busy = false, 120);
+}
+function toBottom() {
+  busy = true; render(N - 200, N);
+  const go = () => sc.scrollTop = sc.scrollHeight; go(); requestAnimationFrame(go); setTimeout(go, 300);
+  setTimeout(() => busy = false, 350);
+}
+function updBtn() { $('#toBottom').style.display = (we < N || sc.scrollHeight - sc.scrollTop - sc.clientHeight > 1500) ? 'block' : 'none'; }
+sc.addEventListener('scroll', updBtn, {passive: true});
+$('#toBottom').onclick = toBottom;
+
+// ---------- sidebar ----------
+$('#gname').textContent = D.title; $('#tname').textContent = D.title; document.title = D.title;
+$('#trange').textContent = `${N.toLocaleString('fr-FR')} messages · ${M[0]._d.toLocaleDateString('fr-FR')} → ${M[N - 1]._d.toLocaleDateString('fr-FR')}`;
+const order = A.map((_, i) => i).sort((a, b) => counts[b] - counts[a]);
+$('#mcount').textContent = A.length;
+$('#members').innerHTML = order.map(i => `<div class="mem" data-a="${i}" title="${esc(A[i].names.join(' / '))}">${avatar(i)}<span class="nm">${esc(A[i].name)}</span><span class="ct">${counts[i].toLocaleString('fr-FR')}</span></div>`).join('');
+const nMedia = M.reduce((s, m) => s + (m.at ? m.at.length : 0), 0);
+$('#stats').textContent = `${nMedia.toLocaleString('fr-FR')} pièces jointes · ${missing.size ? missing.size + ' fichiers expirés' : 'tout est sauvegardé en local'}`;
+$('#fauthor').innerHTML += order.map(i => `<option value="${i}">${esc(A[i].name)} (${counts[i]})</option>`).join('');
+// ---------- categories (deleted / pinned / edited) ----------
+const CATS = [
+  {h: 'deleted', ic: '🗑', bg: 'rgba(242,63,67,.2)', nm: 'Messages supprimés', test: m => m.del},
+  {h: 'pinned', ic: '📌', bg: 'rgba(88,101,242,.2)', nm: 'Épinglés', test: m => m.pin},
+  {h: 'edited', ic: '✏️', bg: 'rgba(255,255,255,.08)', nm: 'Modifiés', test: m => m.ed},
+];
+const catHTML = CATS.map(c => { const n = M.reduce((s, m) => s + (c.test(m) ? 1 : 0), 0); return n ? `<div class="cat" data-c="${c.h}"><span class="ic" style="background:${c.bg}">${c.ic}</span><span class="nm">${c.nm}</span><span class="ct">${n.toLocaleString('fr-FR')}</span></div>` : ''; }).join('');
+if (catHTML) $('#cats').innerHTML = '<div class="sub">Catégories</div>' + catHTML;
+if (!M.some(m => m.del)) { const c = document.querySelector('.chip[data-h=deleted]'); c && c.remove(); }
+function syncCats() {
+  document.querySelectorAll('.cat').forEach(el => el.classList.toggle('on', st.has.has(el.dataset.c)));
+  document.querySelectorAll('#fhas .chip').forEach(el => el.classList.toggle('on', st.has.has(el.dataset.h)));
+}
+$('#cats').onclick = e => {
+  const el = e.target.closest('.cat'); if (!el) return; const h = el.dataset.c;
+  const on = st.has.has(h); for (const c of CATS) st.has.delete(c.h); if (!on) st.has.add(h);
+  setView('list'); st.forceMedia = false; syncCats(); openPanel(); runSearch();
+};
+$('#members').onclick = e => { const el = e.target.closest('.mem'); if (!el) return; setAuthor(st.author === el.dataset.a ? '' : el.dataset.a); };
+chat.addEventListener('click', e => {
+  const au = e.target.closest('.au'); if (au) return setAuthor(au.dataset.a);
+  const img = e.target.closest('[data-lb]'); if (img) openLB(img.dataset.lb);
+});
+
+// ---------- search ----------
+const st = {author: '', has: new Set(), after: '', before: '', view: 'list', order: 'new', forceMedia: false};
+let results = [], shown = 0;
+function setAuthor(a) { st.author = a; $('#fauthor').value = a; syncMembers(); openPanel(); runSearch(); }
+function syncMembers() { document.querySelectorAll('.mem').forEach(el => el.classList.toggle('on', el.dataset.a === st.author)); }
+function openPanel() { $('#panel').classList.add('open'); }
+function parseDate(s) {
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if (m) return new Date(+m[1], m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) return new Date(+m[3], m[2] - 1, +m[1]);
+  return null;
+}
+function parse(q) {
+  const f = {terms: [], neg: [], from: [], has: new Set(st.has), after: null, before: null};
+  const re = /(-?)(?:(\w+):)?(?:"([^"]*)"|(\S+))/g; let m;
+  while ((m = re.exec(q))) {
+    const [, neg, key, quoted, word] = m; const v = quoted ?? word;
+    const k = key && key.toLowerCase();
+    if (k === 'from' || k === 'de') f.from.push(norm(v));
+    else if (k === 'has' || k === 'is') f.has.add(norm(v));
+    else if (k === 'after') { const d = parseDate(v); if (d) f.after = d.getTime() / 1000 + 86400; }
+    else if (k === 'before') { const d = parseDate(v); if (d) f.before = d.getTime() / 1000; }
+    else if (k === 'during' || k === 'on') { const d = parseDate(v); if (d) { f.after = d.getTime() / 1000; f.before = f.after + 86400; } }
+    else { const t = norm(key ? key + ':' + v : v).trim(); if (t) (neg ? f.neg : f.terms).push(t); }
+  }
+  if (st.after) f.after = parseDate(st.after).getTime() / 1000;
+  if (st.before) f.before = parseDate(st.before).getTime() / 1000 + 86400;
+  return f;
+}
+function mediaOf(i) {
+  const m = M[i], out = [];
+  if (m.at) for (const a of m.at) if ((a.k === 'i' || a.k === 'v') && !missing.has(a.f)) out.push(a);
+  if (m.em) for (const e of m.em) if (e.i && !missing.has(e.i)) out.push({k: 'i', f: e.i});
+  return out;
+}
+const isGif = e => /tenor|klipy|giphy|\.gif/i.test(e.u || '');
+const HAS = {
+  forwarded: m => !!m.fw, transfere: m => !!m.fw,
+  image: m => m.at && m.at.some(a => a.k === 'i') || m.em && m.em.some(e => e.i && !isGif(e)),
+  video: m => m.at && m.at.some(a => a.k === 'v'),
+  audio: m => m.at && m.at.some(a => a.k === 'a'),
+  file: m => m.at && m.at.some(a => a.k === 'f'),
+  link: m => /https?:\/\//.test(m.c || '') || !!m.em,
+  gif: m => m.em && m.em.some(isGif) || m.at && m.at.some(a => /\.gif\b/i.test(a.n)),
+  embed: m => !!m.em, sticker: m => !!m.st, pinned: m => !!m.pin, edited: m => !!m.ed, deleted: m => !!m.del,
+  reply: m => !!m.rp, reaction: m => !!m.re,
+};
+Object.assign(HAS, {images: HAS.image, photo: HAS.image, img: HAS.image, vocal: HAS.audio, voice: HAS.audio, pin: HAS.pinned, epingle: HAS.pinned});
+function runSearch() {
+  const q = $('#q').value.trim();
+  const f = parse(q);
+  hlTerms = f.terms;
+  const active = q || st.author !== '' || f.has.size || f.after || f.before || st.forceMedia;
+  if (!active) { results = []; renderResults(); return; }
+  let authorsOk = null;
+  if (st.author !== '' || f.from.length) {
+    authorsOk = new Set();
+    A.forEach((a, i) => { if ((st.author === '' || +st.author === i) && (!f.from.length || f.from.some(x => a._n.includes(x)))) authorsOk.add(i); });
+  }
+  const hasFns = [...f.has].map(h => HAS[h]).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    const m = M[i];
+    if (authorsOk && !authorsOk.has(m.a)) continue;
+    if (f.after && m.t < f.after) continue;
+    if (f.before && m.t >= f.before) continue;
+    let ok = true;
+    for (const t of f.terms) if (!m._s.includes(t)) { ok = false; break; }
+    if (!ok) continue;
+    for (const t of f.neg) if (m._s.includes(t)) { ok = false; break; }
+    if (!ok) continue;
+    for (const fn of hasFns) if (!fn(m)) { ok = false; break; }
+    if (ok && st.forceMedia && !mediaOf(i).length) ok = false;
+    if (ok) out.push(i);
+  }
+  if (st.order === 'new') out.reverse();
+  results = out; renderResults();
+  // re-render visible chat so highlights follow the search
+  const anc = firstVisible(); if (anc) render(ws, we, anc);
+}
+function renderResults() {
+  shown = 0; const R = $('#results'); R.scrollTop = 0;
+  if (!results.length) {
+    $('#rcount').textContent = 'Aucun résultat';
+    R.innerHTML = `<div class="empty">${$('#q').value || st.author !== '' || st.has.size || st.after || st.before ? 'Rien trouvé 🤷' : 'Tape un mot, choisis une personne ou un filtre.'}</div>`;
+    return;
+  }
+  R.innerHTML = st.view === 'grid' ? '<div id="gallery"></div>' : '';
+  moreResults();
+}
+let gridItems = [];
+function moreResults() {
+  const R = $('#results'); const old = document.getElementById('more'); old && old.remove();
+  if (st.view === 'grid') {
+    if (shown === 0) { gridItems = []; for (const i of results) for (const a of mediaOf(i)) gridItems.push({i, a}); }
+    const G = $('#gallery'); const end = Math.min(gridItems.length, shown + 150);
+    let h = '';
+    for (let k = shown; k < end; k++) { const {a} = gridItems[k]; h += `<div data-g="${k}">${a.k === 'v' ? `<video src="${a.f}#t=0.5" preload="metadata" muted></video><span class="vt">▶ vidéo</span>` : `<img src="${a.f}" loading="lazy" alt="">`}</div>`; }
+    G.insertAdjacentHTML('beforeend', h); shown = end;
+    $('#rcount').textContent = `${gridItems.length.toLocaleString('fr-FR')} médias`;
+    if (!gridItems.length) G.outerHTML = '<div class="empty">Aucun média dans ces résultats</div>';
+    if (shown < gridItems.length) R.insertAdjacentHTML('beforeend', '<button id="more">Voir plus</button>');
+    return;
+  }
+  const end = Math.min(results.length, shown + 100); let h = '';
+  for (let k = shown; k < end; k++) {
+    const i = results[k], m = M[i];
+    const th = mediaOf(i).filter(a => a.k === 'i').slice(0, 4).map(a => `<img src="${a.f}" loading="lazy" alt="">`).join('');
+    const extra = !m.c && m.at ? m.at.map(a => a.n).join(', ') : (!m.c && m.em ? (m.em[0].ti || m.em[0].u || 'embed') : (!m.c && m.st ? 'Sticker : ' + m.st.join(', ') : ''));
+    h += `<div class="res${m.del ? ' del' : ''}" data-i="${i}">${avatar(m.a)}<div class="hdr"><span class="au">${esc(A[m.a].name)}</span><span class="tm">${fmtFull(m._d)}</span>${m.del ? '<span class="flag" style="color:var(--red)">supprimé</span>' : ''}</div>`
+      + (m.rp ? `<div class="rp" style="margin:2px 0"><b>↩ @${esc(m.rp[0])}</b><span>${esc(m.rp[1])}</span></div>` : '')
+      + `<div class="tx">${m.c ? richText(m.c, true) : `<i style="color:var(--tx3)">${esc(extra)}</i>`}</div>${th ? `<div class="thumbs">${th}</div>` : ''}<span class="jump">Aller</span></div>`;
+  }
+  R.insertAdjacentHTML('beforeend', h); shown = end;
+  $('#rcount').textContent = `${results.length.toLocaleString('fr-FR')} résultat${results.length > 1 ? 's' : ''}`;
+  if (shown < results.length) R.insertAdjacentHTML('beforeend', '<button id="more">Voir plus</button>');
+}
+$('#results').addEventListener('click', e => {
+  if (e.target.id === 'more') return moreResults();
+  const g = e.target.closest('[data-g]'); if (g) { lbList = gridItems; return showLB(+g.dataset.g); }
+  const r = e.target.closest('.res'); if (r) jumpTo(+r.dataset.i);
+});
+$('#results').addEventListener('scroll', e => { const R = e.target; if (R.scrollTop + R.clientHeight > R.scrollHeight - 400 && document.getElementById('more')) moreResults(); }, {passive: true});
+let deb; $('#q').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(() => { openPanel(); runSearch(); }, 200); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(deb); openPanel(); runSearch(); } if (e.key === 'Escape') { $('#q').value = ''; runSearch(); } });
+$('#fauthor').onchange = e => setAuthor(e.target.value);
+$('#fafter').onchange = e => { st.after = e.target.value; runSearch(); };
+$('#fbefore').onchange = e => { st.before = e.target.value; runSearch(); };
+$('#fhas').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; const h = c.dataset.h; st.has.has(h) ? st.has.delete(h) : st.has.add(h); syncCats(); runSearch(); };
+function setView(v) { st.view = v; document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === v)); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { setView(b.dataset.v); st.forceMedia = false; runSearch(); });
+document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { st.order = b.dataset.o; document.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('on', x === b)); runSearch(); });
+$('#pclose').onclick = () => { $('#panel').classList.remove('open'); hlTerms = []; st.forceMedia = false; const anc = firstVisible(); anc && render(ws, we, anc); };
+$('#gbtn').onclick = () => { setView('grid'); st.forceMedia = true; openPanel(); runSearch(); };
+$('#dateJump').onchange = e => {
+  const d = parseDate(e.target.value); if (!d) return; const t = d.getTime() / 1000;
+  let lo = 0, hi = N - 1; while (lo < hi) { const mid = (lo + hi) >> 1; M[mid].t < t ? lo = mid + 1 : hi = mid; }
+  jumpTo(lo);
+};
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  if ($('#lb').classList.contains('open')) {
+    if (e.key === 'Escape') closeLB(); if (e.key === 'ArrowLeft') stepLB(-1); if (e.key === 'ArrowRight') stepLB(1);
+  }
+});
+
+// ---------- lightbox (arrows browse every media of the chat) ----------
+let lbList = [], lbIdx = 0, allMedia = null;
+function openLB(src) {
+  if (!allMedia) { allMedia = []; for (let i = 0; i < N; i++) for (const a of mediaOf(i)) allMedia.push({i, a}); }
+  lbList = allMedia; const k = lbList.findIndex(x => x.a.f === src); showLB(k < 0 ? 0 : k);
+}
+function showLB(k) {
+  lbIdx = (k + lbList.length) % lbList.length; const {i, a} = lbList[lbIdx], m = M[i];
+  $('#lbc').innerHTML = a.k === 'v' ? `<video src="${a.f}" controls autoplay></video>` : `<img src="${a.f}" alt="">`;
+  $('#lbcap').innerHTML = `${esc(A[m.a].name)} · ${fmtFull(m._d)} · ${lbIdx + 1}/${lbList.length} · <a id="lbgo">Voir dans la conversation</a> · <a href="${a.f}" target="_blank">Ouvrir l'original</a>`;
+  $('#lb').classList.add('open');
+}
+function stepLB(d) { showLB(lbIdx + d); }
+function closeLB() { $('#lb').classList.remove('open'); $('#lbc').innerHTML = ''; }
+$('#lb').onclick = e => {
+  if (e.target.id === 'lbgo') { const i = lbList[lbIdx].i; closeLB(); return jumpTo(i); }
+  if (e.target.classList.contains('prev')) return stepLB(-1);
+  if (e.target.classList.contains('next')) return stepLB(1);
+  if (e.target.id === 'lb' || e.target.id === 'lbc') closeLB();
+};
+
+toBottom();
+$('#loading').remove();
+})();
+</script>
+</body>
+</html>
